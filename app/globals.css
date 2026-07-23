@@ -1,0 +1,51 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  color-scheme: light;
+}
+
+body {
+  @apply bg-ink text-paper font-body antialiased;
+}
+
+/* Perforated "order ticket" edge — the signature motif used on the search
+   bar and restaurant cards. A row of punched circles along the top edge. */
+.ticket-edge {
+  position: relative;
+}
+.ticket-edge::before {
+  content: "";
+  position: absolute;
+  top: -1px;
+  left: 0;
+  right: 0;
+  height: 14px;
+  background-image: radial-gradient(circle at 10px 0, #16211C 6px, transparent 6.5px);
+  background-size: 20px 14px;
+  background-repeat: repeat-x;
+  pointer-events: none;
+}
+
+/* Visible keyboard focus, kept consistent across custom controls. */
+:focus-visible {
+  outline: 2px solid theme("colors.chili");
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+  }
+}
+
+.scrollbar-thin::-webkit-scrollbar {
+  width: 6px;
+}
+.scrollbar-thin::-webkit-scrollbar-thumb {
+  background: theme("colors.clay");
+  border-radius: 999px;
+}

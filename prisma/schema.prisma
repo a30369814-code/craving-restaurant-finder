@@ -1,0 +1,138 @@
+// Craving — database schema
+// Demo database: local SQLite, created automatically by `npm install`.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = "file:./dev.db"
+}
+
+// ---------------------------------------------------------------------------
+// Users
+// ---------------------------------------------------------------------------
+model User {
+  id           String   @id @default(cuid())
+  email        String   @unique
+  passwordHash String
+  name         String?
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  // Last known location, updated on login / geolocation grant.
+  lastLatitude  Float?
+  lastLongitude Float?
+  lastLocatedAt DateTime?
+
+  searches      SearchHistory[]
+  savedSearches SavedSearch[]
+
+  @@map("users")
+}
+
+// ---------------------------------------------------------------------------
+// Restaurants — cached/enriched from Places API + AI enrichment
+// ---------------------------------------------------------------------------
+model Restaurant {
+  id            String   @id @default(cuid())
+  placeId       String   @unique // Google Place ID, used to refresh cache
+  name          String
+  address       String?
+  latitude      Float
+  longitude     Float
+  rating        Float?
+  priceLevel    Int?     // 0 (free) - 4 (very expensive), mirrors Places API
+  phone         String?
+  website       String?
+  cuisineTags   String   @default("[]") // JSON array string in SQLite
+  photoUrl      String?
+  isOpenNow     Boolean?
+  deliveryEtaMin Int?    // estimated delivery time in minutes, nullable
+  source        String   @default("google_places")
+  lastEnrichedAt DateTime?
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  menuItems     MenuItem[]
+  searchResults SearchResult[]
+
+  @@index([latitude, longitude])
+  @@map("restaurants")
+}
+
+// ---------------------------------------------------------------------------
+// MenuItems — either scraped, partner-fed, or AI-inferred from cuisine tags
+// ---------------------------------------------------------------------------
+model MenuItem {
+  id           String   @id @default(cuid())
+  restaurantId String
+  restaurant   Restaurant @relation(fields: [restaurantId], references: [id], onDelete: Cascade)
+
+  name         String
+  description  String?
+  price        Float?
+  currency     String   @default("USD")
+  category     String?  // e.g. "burgers", "sides", "drinks"
+  isAiInferred Boolean  @default(false) // true when we didn't get a real menu and inferred likely items
+  matchTags    String   @default("[]") // JSON array string in SQLite
+  createdAt    DateTime @default(now())
+
+  @@index([restaurantId])
+  @@index([matchTags])
+  @@map("menu_items")
+}
+
+// ---------------------------------------------------------------------------
+// SearchHistory — every search a user runs, plus the results shown
+// ---------------------------------------------------------------------------
+model SearchHistory {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  rawQuery       String   // what the user typed, e.g. "spicy shawarma"
+  parsedDish     String?  // AI-normalized dish name, e.g. "shawarma"
+  parsedCuisine  String?  // AI-normalized cuisine, e.g. "middle_eastern"
+  latitude       Float
+  longitude      Float
+  radiusMeters   Int      @default(5000)
+  resultCount    Int      @default(0)
+  createdAt      DateTime @default(now())
+
+  results   SearchResult[]
+
+  @@index([userId])
+  @@map("search_history")
+}
+
+// Join table: which restaurants were returned for a given search, in what rank
+model SearchResult {
+  id              String   @id @default(cuid())
+  searchHistoryId String
+  search          SearchHistory @relation(fields: [searchHistoryId], references: [id], onDelete: Cascade)
+  restaurantId    String
+  restaurant      Restaurant @relation(fields: [restaurantId], references: [id], onDelete: Cascade)
+
+  rank            Int      // 1 = best match, ordered by distance + relevance
+  distanceMeters  Int
+  relevanceScore  Float    // 0-1, how well the restaurant matches the parsed dish
+
+  @@index([searchHistoryId])
+  @@map("search_results")
+}
+
+// ---------------------------------------------------------------------------
+// SavedSearch — a craving the user bookmarked to re-run later
+// ---------------------------------------------------------------------------
+model SavedSearch {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  label     String
+  query     String
+  createdAt DateTime @default(now())
+
+  @@map("saved_searches")
+}
