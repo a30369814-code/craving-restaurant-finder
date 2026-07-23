@@ -8,8 +8,8 @@ type AdminUser = {
   id: string;
   name: string | null;
   email: string;
+  role: "user" | "admin";
   createdAt: string;
-  lastLocatedAt: string | null;
 };
 
 export default function UsersPage() {
@@ -58,7 +58,7 @@ export default function UsersPage() {
                     <th className="px-5 py-3">Name</th>
                     <th className="px-5 py-3">Email</th>
                     <th className="px-5 py-3">Joined</th>
-                    <th className="px-5 py-3">Location used</th>
+                    <th className="px-5 py-3">Role</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -67,7 +67,7 @@ export default function UsersPage() {
                       <td className="px-5 py-4">{user.name || "—"}</td>
                       <td className="px-5 py-4 font-mono text-xs">{user.email}</td>
                       <td className="px-5 py-4">{new Date(user.createdAt).toLocaleString()}</td>
-                      <td className="px-5 py-4">{user.lastLocatedAt ? "Yes" : "No"}</td>
+                      <td className="px-5 py-4 capitalize">{user.role}</td>
                     </tr>
                   ))}
                 </tbody>

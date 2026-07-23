@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import Navbar from "@/components/Navbar";
+import { createClient } from "@/lib/supabase/client";
 
 export default function SignupPage() {
   const router = useRouter();
@@ -12,24 +13,29 @@ export default function SignupPage() {
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+  const [success, setSuccess] = useState<string | null>(null);
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     setLoading(true);
     setError(null);
     try {
-      const res = await fetch("/api/auth/signup", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ name, email, password }),
+      const supabase = createClient();
+      const { error } = await supabase.auth.signUp({
+        email,
+        password,
+        options: {
+          data: { name },
+          emailRedirectTo: `${window.location.origin}/auth/callback`,
+        },
       });
-      const data = await res.json();
-      if (!res.ok) {
-        setError(data.error || "Something went wrong");
-        return;
-      }
-      router.push("/");
-      router.refresh();
+      if (error) throw error;
+      setSuccess("Account created. Check your email to confirm your account, then log in.");
+      setName("");
+      setEmail("");
+      setPassword("");
+    } catch (err: any) {
+      setError(err.message || "Could not create your account");
     } finally {
       setLoading(false);
     }
@@ -77,6 +83,7 @@ export default function SignupPage() {
           </label>
 
           {error && <p className="text-sm text-chili">{error}</p>}
+          {success && <p className="rounded-lg border border-basil/30 bg-basil/10 p-3 text-sm text-basil">{success}</p>}
 
           <button
             type="submit"

@@ -2,9 +2,16 @@
 
 import Link from "next/link";
 import { UtensilsCrossed } from "lucide-react";
+import { createClient } from "@/lib/supabase/client";
 import type { AuthUser } from "@/types";
 
 export default function Navbar({ user }: { user?: AuthUser | null }) {
+  async function logOut() {
+    const supabase = createClient();
+    await supabase.auth.signOut();
+    window.location.href = "/";
+  }
+
   return (
     <header className="flex items-center justify-between px-6 py-5 md:px-10">
       <Link href="/" className="flex items-center gap-2 font-display text-lg font-bold tracking-tight text-paper">
@@ -23,13 +30,7 @@ export default function Navbar({ user }: { user?: AuthUser | null }) {
             <span className="rounded-full border border-paper/20 px-3 py-1.5">
               Hi, {user.name || user.email.split("@")[0]}
             </span>
-            <button
-              onClick={async () => {
-                await fetch("/api/auth/logout", { method: "POST" });
-                window.location.href = "/";
-              }}
-              className="rounded-full px-3 py-1.5 transition hover:text-paper"
-            >
+            <button onClick={logOut} className="rounded-full px-3 py-1.5 transition hover:text-paper">
               Log out
             </button>
           </>
@@ -38,10 +39,7 @@ export default function Navbar({ user }: { user?: AuthUser | null }) {
             <Link href="/login" className="rounded-full px-3 py-1.5 transition hover:text-paper">
               Log in
             </Link>
-            <Link
-              href="/signup"
-              className="rounded-full bg-chili px-4 py-1.5 text-ink transition hover:brightness-110"
-            >
+            <Link href="/signup" className="rounded-full bg-chili px-4 py-1.5 text-ink transition hover:brightness-110">
               Sign up
             </Link>
           </>

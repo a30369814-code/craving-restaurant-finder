@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import Navbar from "@/components/Navbar";
+import { createClient } from "@/lib/supabase/client";
 
 export default function LoginPage() {
   const router = useRouter();
@@ -17,18 +18,13 @@ export default function LoginPage() {
     setLoading(true);
     setError(null);
     try {
-      const res = await fetch("/api/auth/login", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email, password }),
-      });
-      const data = await res.json();
-      if (!res.ok) {
-        setError(data.error || "Something went wrong");
-        return;
-      }
+      const supabase = createClient();
+      const { error } = await supabase.auth.signInWithPassword({ email, password });
+      if (error) throw error;
       router.push("/");
       router.refresh();
+    } catch (err: any) {
+      setError(err.message || "Could not log in");
     } finally {
       setLoading(false);
     }
@@ -82,6 +78,9 @@ export default function LoginPage() {
             Sign up
           </Link>
         </p>
+        <Link href="/forgot-password" className="mt-3 text-center text-sm text-chili hover:underline">
+          Forgot your password?
+        </Link>
       </main>
     </div>
   );

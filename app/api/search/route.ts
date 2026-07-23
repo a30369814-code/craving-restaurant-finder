@@ -3,6 +3,7 @@ import { z } from "zod";
 import { searchNearbyRestaurants } from "@/lib/places";
 import { parseMealQuery, scoreRelevance } from "@/lib/mealMatch";
 import { distanceMeters, estimateEtaMinutes } from "@/lib/geo";
+import { createClient } from "@/lib/supabase/server";
 
 const searchSchema = z.object({
   query: z.string().min(1).max(120),
@@ -74,6 +75,20 @@ export async function POST(req: NextRequest) {
       if (Math.abs(relevanceDiff) > 0.1) return relevanceDiff;
       return a.distanceMeters - b.distanceMeters;
     });
+
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+
+  if (user) {
+    await supabase.from("search_history").insert({
+      user_id: user.id,
+      query,
+      latitude,
+      longitude,
+    });
+  }
 
   return NextResponse.json({ query: parsedQuery, results });
 }
