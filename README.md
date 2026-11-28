@@ -68,3 +68,16 @@ The public OpenStreetMap tile and Overpass endpoints are suitable for
 development and a small MVP, not guaranteed high-volume production traffic.
 Before a larger launch, use a hosted map/places provider or Google Maps when
 credentials become available.
+
+## Repository overview
+
+Location-based restaurant discovery.
+
+**Topics:** `nextjs` · `typescript` · `supabase` · `leaflet` · `openstreetmap`
+
+## Project visual
+
+![Illustrative project preview](https://raw.githubusercontent.com/Artificial-Intelligence-CS3081/AI/main/CS3081/Portfolio/assets/project-images/craving.png)
+
+*Portfolio illustration, not a verified screenshot of the running application.*
+
